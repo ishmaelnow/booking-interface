@@ -1,0 +1,170 @@
+.home-wrapper {
+  min-height: 100vh;
+  background-color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.home-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  max-width: 600px;
+  width: 100%;
+}
+
+.home-header h1 {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #333;
+}
+
+.home-header p {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  color: #666;
+}
+
+.home-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  max-width: 600px;
+  width: 100%;
+  justify-items: center;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .home-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+
+.fleet-showcase {
+  width: var(--card-w);
+  margin: 40px auto;
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  border-inline: 4px solid #004aad;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.fleet-showcase h2 {
+  font-size: 2rem;
+  color: #004aad;
+  margin-bottom: 20px;
+}
+
+.fleet-card {
+  margin: 0 auto 20px;
+  width: 80%;
+  max-width: 600px;
+}
+
+.fleet-card img {
+  width: 100%;
+  height: 320px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.home-section {
+  width: var(--card-w);
+  margin: 40px auto;
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  border-inline: 4px solid #004aad;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.hero-section {
+  text-align: center;
+  margin-bottom: 2rem;
+  max-width: 800px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.hero-text {
+  margin-bottom: 2rem;
+}
+
+.hero-title {
+  margin-bottom: 1rem;
+}
+
+.hero-text p {
+  margin-bottom: 1rem;
+}
+
+.hero-media {
+  margin-bottom: 2rem;
+}
+
+.hero-media img {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.dfw-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  margin: 2rem auto;
+  width: 100%;
+}
+
+.dfw-area img {
+  width: 100%;
+  max-width: 1000px;
+  height: auto;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Global-ish helpers for images within Home sections */
+.hero-section img,
+.home-section img,
+.fleet-showcase img,
+.dfw-area img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* If any hero/fleet images look stretched, keep aspect via object-fit */
+.hero-section img,
+.fleet-showcase img,
+.dfw-area img {
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* Provide a sane content width for card-like sections (used by your CSS) */
+:root {
+  --card-w: min(1100px, 96vw);
+}

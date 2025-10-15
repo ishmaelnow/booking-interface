@@ -1,13 +1,222 @@
+/* src/index.css
+   Purpose: global layout + form styles for a clean, aligned UI without a CSS framework.
+   Notes:
+   - Uses CSS variables so you can tweak colors/spacing in one place.
+   - .app-shell centers content and sets a comfortable reading width.
+   - Works for all current pages (Booking, Admin, Track).
+*/
+
+/* ---------- CSS variables: single source of truth for theme ---------- */
+:root {
+  --maxw: 980px;            /* content width */
+  --pad: 16px;              /* base page padding */
+  --gap: 10px;              /* default gap between form rows */
+
+  --bg: #fafafa;            /* page background */
+  --card: #ffffff;          /* card/surface background */
+  --fg: #111111;            /* main text color */
+  --muted: #666666;         /* secondary text */
+  --border: #eaeaea;        /* subtle border for cards/inputs */
+
+  --brand: #0b4a8b;         /* links / accents */
+  --ok: #065f46;            /* success text */
+  --warn: #664d03;          /* warning text */
+  --err: #b91c1c;           /* error text */
+
+  --btn: #111;              /* primary button fg/bg */
+  --btn-bg: #f3f4f6;        /* neutral button background */
+  --btn-bg-hover: #e5e7eb;  /* hover */
+}
+
+/* ---------- Normalize base ---------- */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue",
+               Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+/* ---------- App container: centers everything nicely ---------- */
+.app-shell {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--pad);
 }
+
+/* ---------- Headings spacing ---------- */
+h1, h2, h3 {
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+}
+
+/* ---------- Cards / panels ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+/* ---------- Forms: consistent vertical rhythm ---------- */
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* Text inputs & selects share a common look */
+input[type="text"],
+input[type="tel"],
+input[type="number"],
+input[type="datetime-local"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--fg);
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #cfd7ff;                 /* subtle focus color */
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+/* Field help and error text */
+.help {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.field-error {
+  color: var(--err);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* ---------- Buttons ---------- */
+button {
+  font: inherit;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+button:hover { background: var(--btn-bg-hover); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* “Primary” button variant (use with inline style or a class if you like) */
+.button--primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: transparent;
+}
+.button--primary:hover { filter: brightness(0.95); }
+
+/* Small utility row for inline action buttons */
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ---------- Status banners ---------- */
+.banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.05);
+  margin-top: 12px;
+}
+.banner--warn { background: #fffbe6; color: var(--warn); }
+.banner--err  { background: #fde7e9; color: var(--err); }
+.banner--ok   { background: #ecfdf5; color: var(--ok); }
+
+/* Inline spinner (used in “Processing your booking…”) */
+.spin {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 8px;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
+
+/* ---------- Tables (Admin pages) ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden; /* keeps rounded corners on thead */
+}
+.table th, .table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  font-size: 14px;
+}
+.table thead th {
+  background: #f7f7f7;
+  font-weight: 600;
+}
+.table tr:hover td {
+  background: #fafafa;
+}
+
+/* ---------- Leaflet helpers ---------- */
+/* Leaflet injects its own styles from CDN; we only tweak small bits. */
+.leaflet-container {
+  border-radius: 8px;    /* matches cards/inputs */
+  border: 1px solid var(--border);
+  outline: none;
+}
+.leaflet-container:focus {
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+}
+/* Optional: nicer green “counterpart” marker if you switch to class-based icons */
+.other-marker-dot {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #16a34a;              /* green fill */
+  border: 2px solid #064e3b;        /* darker ring */
+}
+
+/* ---------- Utilities ---------- */
+.muted { color: var(--muted); }
+.center { text-align: center; }
+.right  { text-align: right; }
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+
+.spin {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg) } }
+
