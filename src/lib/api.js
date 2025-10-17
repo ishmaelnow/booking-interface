@@ -2,7 +2,7 @@
 // Purpose: one file to call your backend. No guessing, no hardcoding.
 // Reads base URL from CRA env; builds JSON requests; exposes 1:1 functions.
 // Includes ADMIN helpers that forward the `?token=` your backend expects.
-// NEW: optional live tracking read helper `getLiveLatest(pin, role)` used by Track page.
+// Live tracking reader is compatible with /track/live while returning a single point.
 
 //
 // ---------- config ----------
@@ -46,7 +46,6 @@ async function request(method, path, { query, body, headers, signal } = {}) {
   if (!res.ok) {
     const detail = (data && (data.detail || data.message)) || res.statusText;
     const err = new Error(`[${res.status}] ${detail}`);
-    // Attach status so callers can special-case behavior if they want
     err.status = res.status;
     throw err;
   }
@@ -106,18 +105,17 @@ export const postCompleteRideForm = async (job_id, driver_name) => {
 };
 
 //
-// ---------- NEW: Live tracking (optional read) ----------
+// ---------- Live tracking (read) ----------
+// Calls backend GET /track/live?pin=... which returns:
+//   { driver?: {lat,lng,timestamp}, rider?: {lat,lng,timestamp} }
 //
-// The Track page can poll the counterpart’s last known location if the backend
-// exposes a read endpoint (commonly /live/latest?pin=&role=). We **do not assume**
-// it exists: if it’s missing or returns 404/405/500, we throw a special error
-// with code "not-available" so the UI can fail soft.
+// To stay compatible with existing pages that expect a *single* point,
+// we pick the record for the requested `role` (if provided); otherwise fall back
+// to whichever exists.
 //
 export async function getLiveLatest(pin, role) {
-  // Build URL with query params manually to avoid changing the core http helper
-  const url = new URL("/live/latest", API_BASE);
+  const url = new URL("/track/live", API_BASE);
   if (pin != null) url.searchParams.set("pin", String(pin));
-  if (role != null) url.searchParams.set("role", String(role));
 
   let res;
   try {
@@ -128,7 +126,6 @@ export async function getLiveLatest(pin, role) {
     throw err;
   }
 
-  // Treat typical “route not present / not implemented” statuses as not-available
   if ([404, 405, 500].includes(res.status)) {
     const err = new Error("live-read-not-available");
     err.code = "not-available";
@@ -140,22 +137,26 @@ export async function getLiveLatest(pin, role) {
     throw err;
   }
 
-  const data = await res.json();
+  const data = await res.json(); // {driver?, rider?}
 
-  // Accept a few common shapes safely:
-  //   {lat, lng, timestamp}
-  //   {item: {lat, lng, timestamp}}
-  const item = data?.item ?? data;
-  const lat = Number(item?.lat ?? item?.latitude);
-  const lng = Number(item?.lng ?? item?.longitude);
-  const ts  = item?.timestamp ?? item?.ts ?? null;
+  // choose a record
+  const candidate =
+    (role && data && data[role]) ||
+    data?.driver ||
+    data?.rider ||
+    null;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  if (!candidate || !Number.isFinite(Number(candidate.lat)) || !Number.isFinite(Number(candidate.lng))) {
     const err = new Error("live-read-bad-payload");
     err.code = "not-available";
     throw err;
   }
-  return { lat, lng, timestamp: ts };
+
+  return {
+    lat: Number(candidate.lat),
+    lng: Number(candidate.lng),
+    timestamp: candidate.timestamp ?? null,
+  };
 }
 
 //
@@ -169,7 +170,7 @@ export const adminListDrivers = () =>
   http.get("/admin/drivers", { query: qWithToken() });
 
 export const adminSeedDrivers = (seedArray /* array of SeedDriver */) =>
-  http.post("/admin/drivers/seed", { query: qWithToken(), body: seedArray });
+  http.post("/admin/drivers/seed", { query: qWithToken({}), body: seedArray });
 
 export const adminResetAvailability = () =>
   http.post("/admin/drivers/reset", { query: qWithToken() });
@@ -195,3 +196,17 @@ export const adminExportJobsUrl = () =>
 
 export const adminCompleteJob = (job_id) =>
   http.post(`/admin/jobs/${job_id}/complete`, { query: qWithToken() });
+
+//
+// ---------- NEW: Driver-PIN helpers (admin + public verify) ----------
+//
+export const adminIssueDriverPin = (job_id, lifetime_minutes) =>
+  http.post(`/admin/jobs/${job_id}/driver-pin/issue`, {
+    query: qWithToken({ lifetime_minutes }),
+  });
+
+export const adminDriverPinStatus = (job_id) =>
+  http.get(`/admin/jobs/${job_id}/driver-pin/status`, { query: qWithToken() });
+
+export const verifyDriverPin = (job_id, pin) =>
+  http.post(`/jobs/driver-pin/verify`, { body: { job_id, pin } });

@@ -2,12 +2,8 @@
 // Purpose:
 //  - Show a Leaflet map with your position (marker + accuracy circle)
 //  - Send pings to POST /track/location on demand or every N seconds
-//  - Optionally poll a read endpoint (GET /live/latest?pin=&role=counterpart) if present
+//  - Poll GET /track/live?pin=... and select the counterpart role from the result
 //  - Compute distance & simple ETA between you and counterpart
-//
-// Notes:
-//  - If GET /live/latest is not available, the "Follow Counterpart" button will show a gentle
-//    "not available" message and disable itself (no backend change required).
 
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
@@ -19,7 +15,7 @@ const PING_INTERVAL_MS = 5000;   // send my ping every 5s when sharing
 const POLL_INTERVAL_MS = 3000;   // poll counterpart every 3s when following
 const DEFAULT_SPEED_MPH = 15;    // naive ETA calc baseline
 
-// Haversine (meters) — pure client-side distance
+// Haversine (meters)
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
   const R = 6371000; // meters
@@ -33,7 +29,7 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
 
 export default function TrackLocationPage() {
   // -------- form state --------
-  const [pin, setPin]   = useState("");        // booking PIN (4-6 digits)
+  const [pin, setPin]   = useState("");        // booking PIN (4–6 digits)
   const [role, setRole] = useState("rider");   // my role
   const [lat, setLat]   = useState("");        // my lat (string input)
   const [lng, setLng]   = useState("");        // my lng (string input)
@@ -105,7 +101,6 @@ export default function TrackLocationPage() {
     const p = L.latLng(latNum, lngNum);
     myMarkerRef.current?.setLatLng(p);
     myAccRef.current?.setLatLng(p).setRadius(accuracy || 0);
-    // do not force recenter on every ping; only when first set
   }
 
   // Update "other" overlays (and the line)
@@ -113,7 +108,6 @@ export default function TrackLocationPage() {
     if (!mapRef.current) return;
     const p = L.latLng(latNum, lngNum);
     otherMarkerRef.current?.setLatLng(p).setOpacity(1);
-    // draw line between points if we also have "me"
     const meLat = Number(lat), meLng = Number(lng);
     if (Number.isFinite(meLat) && Number.isFinite(meLng)) {
       lineRef.current?.setLatLngs([L.latLng(meLat, meLng), p]);
@@ -181,7 +175,7 @@ export default function TrackLocationPage() {
     return () => clearInterval(id);
   }, [sharing, pin, role, lat, lng]);
 
-  // -------- follow counterpart (poll read endpoint if available) --------
+  // -------- follow counterpart (poll GET /track/live?pin=...) --------
   const counterpartRole = role === "rider" ? "driver" : "rider";
   async function stepFollow() {
     setFollowErr("");
@@ -191,21 +185,25 @@ export default function TrackLocationPage() {
       return;
     }
     try {
-      const rec = await getLiveLatest(pinStr, counterpartRole);
-      setOther(rec);
-      updateOther(rec.lat, rec.lng);
-    } catch (e) {
-      if (e?.code === "not-available") {
-        setFollowErr("Live read endpoint is not available on the server.");
-        setFollowOn(false);
-      } else {
-        setFollowErr("Failed to fetch counterpart location.");
+      // NOTE: your server returns { driver?: {...}, rider?: {...} }
+      // getLiveLatest(pin) should call GET /track/live?pin=...
+      const live = await getLiveLatest(pinStr);
+      const target = live?.[counterpartRole];
+      if (!target) {
+        setOther(null);
+        setFollowErr(`No ${counterpartRole} location yet.`);
+        return;
       }
+      setOther(target);
+      updateOther(Number(target.lat), Number(target.lng));
+    } catch (e) {
+      // keep same UX as before
+      setFollowErr("Failed to fetch counterpart location.");
+      setOther(null);
     }
   }
   useEffect(() => {
     if (!followOn) return;
-    // fetch immediately, then poll
     void stepFollow();
     const id = setInterval(() => { void stepFollow(); }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
@@ -215,13 +213,13 @@ export default function TrackLocationPage() {
   const distMeters = (() => {
     const meLat = Number(lat), meLng = Number(lng);
     if (!other || !Number.isFinite(meLat) || !Number.isFinite(meLng)) return null;
-    return haversineMeters(meLat, meLng, other.lat, other.lng);
+    return haversineMeters(meLat, meLng, Number(other.lat), Number(other.lng));
   })();
 
   const etaText = (() => {
     if (!distMeters) return "";
-    const mph = DEFAULT_SPEED_MPH;            // naive constant
-    const mps = mph * 1609.344 / 3600;        // meters per second
+    const mph = DEFAULT_SPEED_MPH;
+    const mps = (mph * 1609.344) / 3600;
     const secs = distMeters / Math.max(mps, 0.1);
     if (secs < 60) return `${Math.round(secs)}s`;
     const min = Math.round(secs / 60);
@@ -264,9 +262,8 @@ export default function TrackLocationPage() {
             <button
               type="button"
               onClick={() => setFollowOn(!followOn)}
-              disabled={!!followErr}
               title={followErr || ""}
-              style={{ background: followOn ? "#bfdbfe" : undefined }}
+              style={{ background: followErr ? "#fee2e2" : followOn ? "#bfdbfe" : undefined }}
             >
               {followOn ? "Stop Following Counterpart" : `Follow ${counterpartRole}`}
             </button>
@@ -304,7 +301,7 @@ export default function TrackLocationPage() {
             <div style={{ marginTop: 8 }}>
               <b>Counterpart:</b>{" "}
               {other
-                ? `lat ${other.lat.toFixed(6)}, lng ${other.lng.toFixed(6)}`
+                ? `lat ${Number(other.lat).toFixed(6)}, lng ${Number(other.lng).toFixed(6)}`
                 : "—"}
               <div style={muted}>
                 Distance: {distMeters < 1000

@@ -1,44 +1,47 @@
 // src/components/Layout.jsx
 import React from "react";
-import { Outlet, NavLink } from "react-router-dom";
-import { useAdminAccess } from "../hooks/useAdminAccess";
-import { useDriverAccess } from "../hooks/useDriverAccess";
-
-const linkClass = ({ isActive }) =>
-  `nav-link${isActive ? " nav-link--active" : ""}`;
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 export default function Layout() {
-  const { status: admin } = useAdminAccess();
-  const { status: driver } = useDriverAccess();
-  const canDriver = admin === "granted" || driver === "granted";
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const onLogout = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
 
   return (
-    <div className="app-shell">
-      <header className="card" style={{ marginBottom: 16 }}>
-        <nav className="row" aria-label="Primary">
-          <NavLink to="/" end className={linkClass}>Home</NavLink>
-          <NavLink to="/book" className={linkClass}>Book Ride</NavLink>
-          <NavLink to="/fare" className={linkClass}>Fare Estimate</NavLink>
-          <NavLink to="/history" className={linkClass}>History</NavLink>
+    <div>
+      <nav style={{ display: "flex", gap: 12, padding: 12, borderBottom: "1px solid #eee" }}>
+        <Link to="/">Home</Link>
+        <Link to="/book">Book Ride</Link>
+        <Link to="/fare">Fare Estimate</Link>
+        <Link to="/history">History</Link>
+        <Link to="/jobs">Jobs</Link>
+        <Link to="/drivers">Drivers</Link>
+        <Link to="/track">Track Location</Link>
+        <span style={{ margin: "0 8px" }}>|</span>
 
-          {canDriver && (
-            <>
-              <NavLink to="/work" className={linkClass}>Jobs</NavLink>
-              <NavLink to="/driver" className={linkClass}>Drivers</NavLink>
-              <NavLink to="/track" className={linkClass}>Track Location</NavLink>
-            </>
-          )}
+        {/* Auth-related links */}
+        {!user && (
+          <>
+            <Link to="/driver/login">Driver Login</Link>
+            <Link to="/admin/login">Admin Login</Link>
+          </>
+        )}
+        {user?.role === "driver" && <Link to="/driver">My Driver Hub</Link>}
+        {user?.role === "admin" && <Link to="/admin">Admin Hub</Link>}
 
-          {admin === "granted" && (
-            <>
-              <span aria-hidden="true" style={{ margin: "0 8px", opacity: 0.5 }}>|</span>
-              <NavLink to="/admin" className={linkClass}>Admin</NavLink>
-            </>
-          )}
-        </nav>
-      </header>
+        {user && (
+          <button onClick={onLogout} style={{ marginLeft: "auto" }}>
+            Logout ({user.role})
+          </button>
+        )}
+      </nav>
 
-      <main>
+      <main style={{ padding: 16 }}>
         <Outlet />
       </main>
     </div>
